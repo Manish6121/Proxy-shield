@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ProxyShield — Faculty Command Console</title>
+  <title>ProxyShield — Admin & Faculty Command Console</title>
   <link rel="stylesheet" href="../../css/style.css">
 </head>
 <body>
@@ -12,8 +12,8 @@
       <div class="brand">
         <div class="brand-logo">PS</div>
         <div>
-          <h1 style="font-size: 1.3rem; color: var(--emerald);">Faculty Command Console</h1>
-          <p id="facultyInfo" style="font-size: 0.85rem; color: var(--muted);">Prof. Akansh Verma</p>
+          <h1 style="font-size: 1.3rem; color: var(--emerald);">Admin & Faculty Command Console</h1>
+          <p id="facultyInfo" style="font-size: 0.85rem; color: var(--muted);">System Admin</p>
         </div>
       </div>
       <div class="user-meta">
@@ -25,21 +25,99 @@
 
     <div class="grid">
       <div class="card">
-        <h3 style="color: var(--emerald);">⚡ 1-Click Pentagon Auto-Fence Creator</h3>
-        <p style="color: var(--muted); margin-top: 6px; font-size: 0.9rem;">Captures your live GPS coordinates and instantly generates an 8-meter 5-point regular pentagon spatial boundary.</p>
-        <button class="btn btn-emerald" onclick="triggerAutoFence()">📍 Capture GPS & Auto-Generate Geofence</button>
+        <h3 style="color: var(--cyan);">🔐 Generate Attendance Code</h3>
+        <p style="color: var(--muted); margin-top: 6px; font-size: 0.9rem;">
+          Generate a live 6-digit attendance code for students to enter on their portal.
+        </p>
+
+        <div style="margin-top: 14px;">
+          <label style="font-size: 0.85rem; color: var(--muted);">Course / Subject</label>
+          <input type="text" id="courseInput" value="Cyber Security (BCA-508)" placeholder="e.g. Cyber Security (BCA-508)">
+        </div>
+
+        <div style="margin-top: 12px;">
+          <label style="font-size: 0.85rem; color: var(--muted);">Classroom / Room Label</label>
+          <input type="text" id="roomInput" value="Room 204 (2nd Floor)" placeholder="e.g. Room 204">
+        </div>
+
+        <div style="margin-top: 12px;">
+          <label style="font-size: 0.85rem; color: var(--muted);">Code Mode & Validity</label>
+          <select id="codeModeSelect">
+            <option value="session:300" selected>Session Code — Valid for 5 Minutes</option>
+            <option value="session:120">Session Code — Valid for 2 Minutes</option>
+            <option value="session:60">Session Code — Valid for 1 Minute</option>
+            <option value="session:900">Session Code — Valid for 15 Minutes</option>
+            <option value="totp:15">Dynamic TOTP — Auto-Rotate Every 15s</option>
+            <option value="totp:30">Dynamic TOTP — Auto-Rotate Every 30s</option>
+          </select>
+        </div>
+
+        <label style="display: flex; align-items: center; gap: 10px; margin-top: 14px; font-size: 0.88rem; color: var(--text); cursor: pointer;">
+          <input type="checkbox" id="requireGeofence">
+          <span>Require 3D GPS Geofence (uses your device GPS)</span>
+        </label>
+
+        <button class="btn btn-cyan" id="generateCodeBtn" onclick="generateAttendanceCode()">⚡ Generate Attendance Code</button>
         <div id="facultyStatus" class="status"></div>
       </div>
 
       <div class="card">
-        <h3 style="color: var(--emerald);">📥 Master Ledger Reports</h3>
-        <p style="color: var(--muted); margin-top: 6px; font-size: 0.9rem;">Download full verified student attendance logs as a formatted CSV ledger file.</p>
-        <button class="btn btn-emerald" onclick="window.location.href='/api/reports/csv'">Export Master CSV Ledger</button>
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px;">
+          <h3 style="color: var(--emerald);">📡 Live Generated Code</h3>
+          <span id="sessionStateBadge" class="badge-danger">NO ACTIVE CODE</span>
+        </div>
+
+        <div class="code-panel">
+          <div id="activeSessionMeta" style="font-size: 0.88rem; color: var(--muted);">
+            Click "Generate Attendance Code" to start a session.
+          </div>
+          <div id="adminLiveCode" class="totp-display">------</div>
+          <div id="adminCodeTimer" style="font-size: 0.92rem; color: var(--text);">
+            Waiting for code generation...
+          </div>
+          <div id="adminGeoBadge" style="margin-top: 8px; font-size: 0.8rem; color: var(--muted);"></div>
+
+          <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 16px;">
+            <button type="button" class="btn-outline" id="copyCodeBtn" onclick="copyActiveCode()" disabled>📋 Copy Code</button>
+            <button type="button" class="btn-outline" onclick="window.open('projector.html', '_blank')">📺 Projector Screen</button>
+            <button type="button" class="btn-danger-outline" id="endSessionBtn" onclick="endActiveSession()" disabled>🛑 End Session</button>
+          </div>
+        </div>
+
+        <div style="margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--border);">
+          <h4 style="color: var(--emerald); font-size: 0.95rem;">📥 Master Ledger Reports</h4>
+          <p style="color: var(--muted); margin-top: 4px; font-size: 0.85rem;">
+            Download full verified student attendance logs as a formatted CSV ledger file.
+          </p>
+          <button class="btn btn-emerald" style="margin-top: 10px;" onclick="window.location.href='/api/reports/csv'">Export Master CSV Ledger</button>
+        </div>
       </div>
     </div>
 
     <div class="card" style="margin-top: 20px;">
-      <h3>Live Security Incident Stream</h3>
+      <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
+        <h3 style="color: var(--cyan);">✅ Verified Student Attendance Log</h3>
+        <button type="button" class="btn-outline" onclick="loadFacultyData()">↻ Refresh</button>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Record ID</th>
+            <th>Time</th>
+            <th>Student</th>
+            <th>Course & Room</th>
+            <th>Code Used</th>
+            <th>Verification</th>
+          </tr>
+        </thead>
+        <tbody id="attendanceTable">
+          <tr><td colspan="6" style="text-align:center; color: var(--muted);">Loading attendance records...</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card" style="margin-top: 20px;">
+      <h3>🚨 Live Security Incident Stream</h3>
       <table>
         <thead>
           <tr>

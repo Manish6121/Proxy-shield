@@ -21,7 +21,7 @@
       "course": "Cyber Security (BCA-508)",
       "faculty": "Prof. Akansh Verma",
       "room": "Room 204 (2nd Floor)",
-      "isActive": true,
+      "isActive": false,
       "geofence": {
         "polygon": [
           [

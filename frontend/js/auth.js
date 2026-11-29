@@ -8,7 +8,13 @@ function getAuthToken() {
   return localStorage.getItem('token');
 }
 
-function checkAuthGuard(requiredRole) {
+function getDashboardForRole(role) {
+  if (role === 'student') return '/views/student/dashboard.html';
+  if (role === 'faculty' || role === 'admin') return '/views/faculty/console.html';
+  return '/views/login.html';
+}
+
+function checkAuthGuard(requiredRoles) {
   const user = getAuthUser();
   const token = getAuthToken();
 
@@ -17,9 +23,14 @@ function checkAuthGuard(requiredRole) {
     return;
   }
 
-  if (requiredRole && user.role !== requiredRole) {
-    if (user.role === 'student') window.location.href = '/views/student/dashboard.html';
-    else if (user.role === 'faculty') window.location.href = '/views/faculty/console.html';
+  const allowed = Array.isArray(requiredRoles)
+    ? requiredRoles
+    : requiredRoles
+    ? [requiredRoles]
+    : null;
+
+  if (allowed && !allowed.includes(user.role)) {
+    window.location.href = getDashboardForRole(user.role);
   }
 }
 
@@ -28,11 +39,18 @@ function logout() {
   window.location.href = '/views/login.html';
 }
 
+function fillDemoCredentials(identifier, password) {
+  const idInput = document.getElementById('identifier');
+  const pwInput = document.getElementById('password');
+  if (idInput) idInput.value = identifier;
+  if (pwInput) pwInput.value = password;
+}
+
 // Single Login Page Handler
 if (document.getElementById('loginForm')) {
   document.getElementById('loginForm').addEventListener('submit', async (e) => {
     e.preventDefault();
-    const identifier = document.getElementById('identifier').value;
+    const identifier = document.getElementById('identifier').value.trim();
     const password = document.getElementById('password').value;
     const alertBox = document.getElementById('loginAlert');
 
@@ -58,9 +76,8 @@ if (document.getElementById('loginForm')) {
         alertBox.textContent = `✓ Welcome ${data.user.name}! Redirecting...`;
 
         setTimeout(() => {
-          if (data.user.role === 'student') window.location.href = '/views/student/dashboard.html';
-          else if (data.user.role === 'faculty') window.location.href = '/views/faculty/console.html';
-        }, 800);
+          window.location.href = getDashboardForRole(data.user.role);
+        }, 500);
       } else {
         alertBox.style.background = 'rgba(255, 23, 68, 0.2)';
         alertBox.style.color = '#ff1744';

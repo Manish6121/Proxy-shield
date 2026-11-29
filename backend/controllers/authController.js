@@ -5,12 +5,13 @@ const db = require('../models/db');
 const JWT_SECRET = 'PROXYSHIELD_JWT_SECRET_KEY_2026';
 
 exports.login = (req, res) => {
-  const { identifier, password } = req.body;
+  const identifier = String(req.body.identifier || '').trim();
+  const password = String(req.body.password || '');
   const currentDB = db.getDB();
 
-  const user = currentDB.users.find(u => u.identifier === identifier);
+  const user = currentDB.users.find(u => u.identifier.toLowerCase() === identifier.toLowerCase());
   if (!user) {
-    return res.status(401).json({ success: false, message: 'Invalid Enrollment / Faculty ID' });
+    return res.status(401).json({ success: false, message: 'Invalid Enrollment / Admin / Faculty ID' });
   }
 
   const isValidPassword = bcrypt.compareSync(password, user.passwordHash);
@@ -43,4 +44,11 @@ exports.verifyTokenMiddleware = (req, res, next) => {
   } catch (err) {
     return res.status(403).json({ success: false, message: 'Invalid or expired JWT token.' });
   }
+};
+
+exports.requireRoles = (...allowedRoles) => (req, res, next) => {
+  if (!req.user || !allowedRoles.includes(req.user.role)) {
+    return res.status(403).json({ success: false, message: 'Insufficient permissions for this action.' });
+  }
+  next();
 };

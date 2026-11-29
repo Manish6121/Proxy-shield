@@ -7,33 +7,45 @@ const DB_FILE = process.env.VERCEL
   ? '/tmp/database.json'
   : path.join(__dirname, '../database.json');
 
+function buildDefaultUsers() {
+  const salt = bcrypt.genSaltSync(10);
+  return [
+    {
+      id: "USR-001",
+      identifier: "240919106125",
+      name: "Manish Kumar",
+      role: "student",
+      passwordHash: bcrypt.hashSync("student123", salt)
+    },
+    {
+      id: "USR-002",
+      identifier: "FAC101",
+      name: "Prof. Akansh Verma",
+      role: "faculty",
+      passwordHash: bcrypt.hashSync("faculty123", salt)
+    },
+    {
+      id: "USR-003",
+      identifier: "ADMIN",
+      name: "System Admin",
+      role: "admin",
+      passwordHash: bcrypt.hashSync("admin123", salt)
+    }
+  ];
+}
+
 function initDB() {
   if (!fs.existsSync(DB_FILE)) {
-    const salt = bcrypt.genSaltSync(10);
     const initialData = {
-      users: [
-        {
-          id: "USR-001",
-          identifier: "240919106125",
-          name: "Manish Kumar",
-          role: "student",
-          passwordHash: bcrypt.hashSync("student123", salt)
-        },
-        {
-          id: "USR-002",
-          identifier: "FAC101",
-          name: "Prof. Akansh Verma",
-          role: "faculty",
-          passwordHash: bcrypt.hashSync("faculty123", salt)
-        }
-      ],
+      users: buildDefaultUsers(),
       sessions: [
         {
           id: "SESS-101",
           course: "Cyber Security (BCA-508)",
           faculty: "Prof. Akansh Verma",
           room: "Room 204 (2nd Floor)",
-          isActive: true,
+          isActive: false,
+          geofenceRequired: false,
           geofence: {
             polygon: [
               [28.60150, 77.37120],
@@ -61,7 +73,26 @@ function initDB() {
 function getDB() {
   initDB();
   try {
-    return JSON.parse(fs.readFileSync(DB_FILE, 'utf8'));
+    const data = JSON.parse(fs.readFileSync(DB_FILE, 'utf8'));
+    data.users = Array.isArray(data.users) ? data.users : [];
+    data.sessions = Array.isArray(data.sessions) ? data.sessions : [];
+    data.attendance = Array.isArray(data.attendance) ? data.attendance : [];
+    data.incidents = Array.isArray(data.incidents) ? data.incidents : [];
+
+    // Ensure default Admin account exists in pre-existing databases
+    if (!data.users.some(u => u.identifier === 'ADMIN')) {
+      const salt = bcrypt.genSaltSync(10);
+      data.users.push({
+        id: "USR-003",
+        identifier: "ADMIN",
+        name: "System Admin",
+        role: "admin",
+        passwordHash: bcrypt.hashSync("admin123", salt)
+      });
+      saveDB(data);
+    }
+
+    return data;
   } catch (e) {
     return { users: [], sessions: [], attendance: [], incidents: [] };
   }

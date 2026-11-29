@@ -123,7 +123,8 @@ header {
   color: var(--cyan);
 }
 
-input {
+input,
+select {
   width: 100%;
   padding: 14px;
   background: #142038;
@@ -132,6 +133,40 @@ input {
   border-radius: 8px;
   margin-top: 6px;
   font-size: 1rem;
+}
+
+input[type="checkbox"] {
+  width: auto;
+  margin-top: 0;
+  accent-color: var(--emerald);
+}
+
+.code-panel {
+  background: #081122;
+  border: 1px dashed var(--cyan);
+  border-radius: 12px;
+  padding: 18px;
+  text-align: center;
+  margin-top: 14px;
+}
+
+.code-panel .totp-display {
+  font-size: 3.2rem;
+  margin: 10px 0;
+}
+
+.btn-danger-outline {
+  background: transparent;
+  border: 1px solid var(--danger);
+  color: var(--danger);
+  padding: 8px 16px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.btn-danger-outline:hover {
+  background: rgba(255, 23, 68, 0.15);
 }
 
 .totp-input {

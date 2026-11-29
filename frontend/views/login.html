@@ -9,17 +9,17 @@
 </head>
 
 <body style="display: flex; justify-content: center; align-items: center; min-height: 100vh;">
-  <div class="card" style="width: 100%; max-width: 420px;">
+  <div class="card" style="width: 100%; max-width: 440px;">
     <div style="text-align: center; margin-bottom: 20px;">
       <div class="brand-logo" style="display: inline-block; margin-bottom: 8px;">PS</div>
       <h2 style="color: var(--cyan);">ProxyShield ERP Login</h2>
-      <p style="color: var(--muted); font-size: 0.85rem;">Unified Role-Based Authentication</p>
+      <p style="color: var(--muted); font-size: 0.85rem;">Unified Admin, Faculty & Student Portal</p>
     </div>
 
     <form id="loginForm">
       <div style="margin-bottom: 15px;">
-        <label style="font-size: 0.85rem; color: var(--muted);">Enrollment / Faculty ID</label>
-        <input type="text" id="identifier" placeholder="e.g. 240919106125 or FAC101" required>
+        <label style="font-size: 0.85rem; color: var(--muted);">Admin / Faculty / Enrollment ID</label>
+        <input type="text" id="identifier" placeholder="e.g. ADMIN, FAC101, or 240919106125" required>
       </div>
 
       <div style="margin-bottom: 20px;">
@@ -34,9 +34,17 @@
 
     <div
       style="margin-top: 20px; padding-top: 15px; border-top: 1px solid var(--border); font-size: 0.8rem; color: var(--muted); text-align: center;">
-      <strong>Demo Credentials:</strong><br>
-      Student: <code>240919106125</code> / <code>student123</code><br>
-      Faculty: <code>FAC101</code> / <code>faculty123</code>
+      <strong>Quick Demo Login (Click to Fill):</strong>
+      <div style="display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 10px;">
+        <button type="button" class="btn-outline" onclick="fillDemoCredentials('ADMIN', 'admin123')">Admin (ADMIN)</button>
+        <button type="button" class="btn-outline" onclick="fillDemoCredentials('FAC101', 'faculty123')">Faculty (FAC101)</button>
+        <button type="button" class="btn-outline" onclick="fillDemoCredentials('240919106125', 'student123')">Student</button>
+      </div>
+      <div style="margin-top: 10px; line-height: 1.6;">
+        Admin: <code>ADMIN</code> / <code>admin123</code><br>
+        Faculty: <code>FAC101</code> / <code>faculty123</code><br>
+        Student: <code>240919106125</code> / <code>student123</code>
+      </div>
     </div>
   </div>
 

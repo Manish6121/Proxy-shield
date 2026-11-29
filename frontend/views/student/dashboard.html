@@ -21,30 +21,47 @@
       </div>
     </header>
 
-    <div class="card" style="max-width: 520px; margin: 0 auto 24px auto;">
-      <h2>📍 Active Classroom Check-In</h2>
-      <p style="color: var(--muted); margin: 6px 0 18px 0;">Cyber Security (BCA-508) | Room 204</p>
-      
-      <label>Enter 6-Digit Passcode from Projector Screen:</label>
-      <input type="text" id="studentTotp" class="totp-input" maxlength="6" placeholder="000000">
-      
-      <button class="btn btn-cyan" onclick="submitStudentCheckIn()">Verify Device GPS & Submit</button>
+    <div class="card" style="max-width: 540px; margin: 0 auto 24px auto;">
+      <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px;">
+        <h2>📍 Classroom Check-In</h2>
+        <span id="studentSessionBadge" class="badge-danger">CHECKING...</span>
+      </div>
+      <p id="activeSessionBanner" style="color: var(--muted); margin: 8px 0 18px 0; line-height: 1.4;">
+        Checking for active attendance session...
+      </p>
+
+      <label for="studentTotp">Enter 6-Digit Attendance Code:</label>
+      <input
+        type="text"
+        id="studentTotp"
+        class="totp-input"
+        maxlength="6"
+        inputmode="numeric"
+        autocomplete="one-time-code"
+        placeholder="000000"
+      >
+
+      <button class="btn btn-cyan" id="studentSubmitBtn" onclick="submitStudentCheckIn()">Submit Attendance Code</button>
       <div id="studentStatus" class="status"></div>
     </div>
 
     <div class="card">
-      <h3>Verified Attendance History Ledger</h3>
+      <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px;">
+        <h3>Verified Attendance History Ledger</h3>
+        <button type="button" class="btn-outline" onclick="loadAttendanceHistory()">↻ Refresh</button>
+      </div>
       <table>
         <thead>
           <tr>
             <th>Date & Time</th>
             <th>Course</th>
             <th>Room</th>
+            <th>Code</th>
             <th>Verification Status</th>
           </tr>
         </thead>
         <tbody id="historyTable">
-          <tr><td colspan="4" style="text-align:center; color: var(--muted);">Loading history...</td></tr>
+          <tr><td colspan="5" style="text-align:center; color: var(--muted);">Loading history...</td></tr>
         </tbody>
       </table>
     </div>
