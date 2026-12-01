@@ -9,27 +9,59 @@ const DB_FILE = process.env.VERCEL
 
 function buildDefaultUsers() {
   const salt = bcrypt.genSaltSync(10);
+  const studentHash = bcrypt.hashSync("student123", salt);
+  const facultyHash = bcrypt.hashSync("faculty123", salt);
+  const adminHash = bcrypt.hashSync("admin123", salt);
+
   return [
     {
       id: "USR-001",
       identifier: "240919106125",
       name: "Manish Kumar",
       role: "student",
-      passwordHash: bcrypt.hashSync("student123", salt)
+      passwordHash: studentHash
     },
     {
       id: "USR-002",
-      identifier: "FAC101",
-      name: "Prof. Akansh Verma",
-      role: "faculty",
-      passwordHash: bcrypt.hashSync("faculty123", salt)
+      identifier: "240919106126",
+      name: "Ananya Verma",
+      role: "student",
+      passwordHash: studentHash
     },
     {
       id: "USR-003",
+      identifier: "240919106127",
+      name: "Rohan Gupta",
+      role: "student",
+      passwordHash: studentHash
+    },
+    {
+      id: "USR-004",
+      identifier: "240919106128",
+      name: "Sneha Patel",
+      role: "student",
+      passwordHash: studentHash
+    },
+    {
+      id: "USR-005",
+      identifier: "FAC101",
+      name: "Prof. Akansh Verma",
+      role: "faculty",
+      passwordHash: facultyHash
+    },
+    {
+      id: "USR-006",
+      identifier: "FAC102",
+      name: "Prof. Priya Sharma",
+      role: "faculty",
+      passwordHash: facultyHash
+    },
+    {
+      id: "USR-007",
       identifier: "ADMIN",
       name: "System Admin",
       role: "admin",
-      passwordHash: bcrypt.hashSync("admin123", salt)
+      passwordHash: adminHash
     }
   ];
 }
@@ -79,16 +111,17 @@ function getDB() {
     data.attendance = Array.isArray(data.attendance) ? data.attendance : [];
     data.incidents = Array.isArray(data.incidents) ? data.incidents : [];
 
-    // Ensure default Admin account exists in pre-existing databases
-    if (!data.users.some(u => u.identifier === 'ADMIN')) {
-      const salt = bcrypt.genSaltSync(10);
-      data.users.push({
-        id: "USR-003",
-        identifier: "ADMIN",
-        name: "System Admin",
-        role: "admin",
-        passwordHash: bcrypt.hashSync("admin123", salt)
-      });
+    // Ensure all default accounts (4 students, 2 teachers, 1 admin) exist
+    const existingIds = new Set(data.users.map(u => u.identifier));
+    const defaults = buildDefaultUsers();
+    let updated = false;
+    for (const defUser of defaults) {
+      if (!existingIds.has(defUser.identifier)) {
+        data.users.push(defUser);
+        updated = true;
+      }
+    }
+    if (updated) {
       saveDB(data);
     }
 

@@ -1,12 +1,16 @@
 let liveCodeInterval = null;
 let facultyRefreshInterval = null;
 let currentActiveCode = null;
+let stateVersion = 0;
+let isMutating = false;
+let syncAbortController = null;
+let facultyAbortController = null;
 
 document.addEventListener('DOMContentLoaded', () => {
   checkAuthGuard(['faculty', 'admin']);
   const user = getAuthUser();
   if (user && document.getElementById('facultyInfo')) {
-    const roleLabel = user.role === 'admin' ? 'Admin' : 'Faculty';
+    const roleLabel = user.role === 'admin' ? 'Admin' : 'Teacher';
     document.getElementById('facultyInfo').textContent = `${user.name} (${user.identifier} • ${roleLabel})`;
   }
 
@@ -18,6 +22,17 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   facultyRefreshInterval = setInterval(loadFacultyData, 5000);
 });
+
+function abortPendingPolls() {
+  if (syncAbortController) {
+    syncAbortController.abort();
+    syncAbortController = null;
+  }
+  if (facultyAbortController) {
+    facultyAbortController.abort();
+    facultyAbortController = null;
+  }
+}
 
 function setFacultyStatus(type, message) {
   const status = document.getElementById('facultyStatus');
@@ -100,13 +115,26 @@ function renderActiveCodeState(payload) {
 }
 
 async function syncAdminCodeDisplay() {
-  if (!document.getElementById('adminLiveCode')) return;
+  if (!document.getElementById('adminLiveCode') || isMutating) return;
+
+  const reqVersion = stateVersion;
+  if (syncAbortController) {
+    syncAbortController.abort();
+  }
+  syncAbortController = new AbortController();
+
   try {
-    const res = await fetch('/api/totp');
+    const res = await fetch('/api/totp', {
+      cache: 'no-store',
+      signal: syncAbortController.signal
+    });
     const data = await res.json();
+    if (reqVersion !== stateVersion || isMutating) return;
     renderActiveCodeState(data);
   } catch (err) {
-    console.error('Error syncing active code', err);
+    if (err.name !== 'AbortError') {
+      console.error('Error syncing active code', err);
+    }
   }
 }
 
@@ -129,6 +157,9 @@ function getBrowserCoords() {
 }
 
 async function generateAttendanceCode() {
+  if (isMutating) return;
+
+  const generateBtn = document.getElementById('generateCodeBtn');
   const course = document.getElementById('courseInput')?.value.trim();
   const room = document.getElementById('roomInput')?.value.trim();
   const modeValue = document.getElementById('codeModeSelect')?.value || 'session:300';
@@ -137,22 +168,28 @@ async function generateAttendanceCode() {
   const [codeMode, durationStr] = modeValue.split(':');
   const duration = Number(durationStr) || 300;
 
-  let coords = { lat: null, lng: null, alt: null };
-  if (requireGeofence) {
-    setFacultyStatus('loading', 'Capturing GPS location for 3D Pentagon Geofence...');
-    try {
-      coords = await getBrowserCoords();
-    } catch (err) {
-      setFacultyStatus('error', `GPS Error: ${err.message}. Uncheck 3D Geofence to generate a code without GPS.`);
-      return;
-    }
-  } else {
-    setFacultyStatus('loading', 'Generating attendance code...');
-  }
+  stateVersion += 1;
+  isMutating = true;
+  abortPendingPolls();
+  if (generateBtn) generateBtn.disabled = true;
 
+  let coords = { lat: null, lng: null, alt: null };
   try {
+    if (requireGeofence) {
+      setFacultyStatus('loading', 'Capturing GPS location for 3D Pentagon Geofence...');
+      try {
+        coords = await getBrowserCoords();
+      } catch (err) {
+        setFacultyStatus('error', `GPS Error: ${err.message}. Uncheck 3D Geofence to generate a code without GPS.`);
+        return;
+      }
+    } else {
+      setFacultyStatus('loading', 'Generating attendance code...');
+    }
+
     const res = await fetch('/api/faculty/generate-code', {
       method: 'POST',
+      cache: 'no-store',
       headers: {
         'Content-Type': 'application/json',
         'Authorization': `Bearer ${getAuthToken()}`
@@ -172,6 +209,8 @@ async function generateAttendanceCode() {
 
     const data = await res.json();
     if (data.success) {
+      stateVersion += 1;
+      isMutating = false;
       renderActiveCodeState(data);
       setFacultyStatus('success', `✓ ${data.message}`);
       loadFacultyData();
@@ -180,13 +219,25 @@ async function generateAttendanceCode() {
     }
   } catch (err) {
     setFacultyStatus('error', 'Network error while generating attendance code.');
+  } finally {
+    isMutating = false;
+    if (generateBtn) generateBtn.disabled = false;
   }
 }
 
 async function endActiveSession() {
+  if (isMutating) return;
+
+  const endBtn = document.getElementById('endSessionBtn');
+  stateVersion += 1;
+  isMutating = true;
+  abortPendingPolls();
+  if (endBtn) endBtn.disabled = true;
+
   try {
     const res = await fetch('/api/faculty/end-session', {
       method: 'POST',
+      cache: 'no-store',
       headers: {
         'Content-Type': 'application/json',
         'Authorization': `Bearer ${getAuthToken()}`
@@ -194,6 +245,8 @@ async function endActiveSession() {
     });
     const data = await res.json();
     if (data.success) {
+      stateVersion += 1;
+      isMutating = false;
       renderActiveCodeState({ active: false });
       setFacultyStatus('success', `✓ ${data.message}`);
       loadFacultyData();
@@ -202,6 +255,8 @@ async function endActiveSession() {
     }
   } catch (err) {
     setFacultyStatus('error', 'Network error while closing session.');
+  } finally {
+    isMutating = false;
   }
 }
 
@@ -216,11 +271,18 @@ async function copyActiveCode() {
 }
 
 async function triggerAutoFence() {
+  if (isMutating) return;
+
+  stateVersion += 1;
+  isMutating = true;
+  abortPendingPolls();
   setFacultyStatus('loading', 'Capturing faculty hardware GPS location...');
+
   try {
     const coords = await getBrowserCoords();
     const res = await fetch('/api/faculty/auto-fence', {
       method: 'POST',
+      cache: 'no-store',
       headers: {
         'Content-Type': 'application/json',
         'Authorization': `Bearer ${getAuthToken()}`
@@ -230,6 +292,8 @@ async function triggerAutoFence() {
 
     const data = await res.json();
     if (data.success) {
+      stateVersion += 1;
+      isMutating = false;
       renderActiveCodeState(data);
       setFacultyStatus(
         'success',
@@ -241,19 +305,30 @@ async function triggerAutoFence() {
     }
   } catch (err) {
     setFacultyStatus('error', 'GPS Error: ' + err.message);
+  } finally {
+    isMutating = false;
   }
 }
 
 async function loadFacultyData() {
   const auditTable = document.getElementById('auditTable');
   const attendanceTable = document.getElementById('attendanceTable');
-  if (!auditTable && !attendanceTable) return;
+  if ((!auditTable && !attendanceTable) || isMutating) return;
+
+  const reqVersion = stateVersion;
+  if (facultyAbortController) {
+    facultyAbortController.abort();
+  }
+  facultyAbortController = new AbortController();
 
   try {
     const res = await fetch('/api/faculty/data', {
-      headers: { 'Authorization': `Bearer ${getAuthToken()}` }
+      cache: 'no-store',
+      headers: { 'Authorization': `Bearer ${getAuthToken()}` },
+      signal: facultyAbortController.signal
     });
     const data = await res.json();
+    if (reqVersion !== stateVersion || isMutating) return;
 
     if (data.activeCode) {
       renderActiveCodeState(data.activeCode);
@@ -292,6 +367,8 @@ async function loadFacultyData() {
       }
     }
   } catch (err) {
-    console.error('Error loading faculty data', err);
+    if (err.name !== 'AbortError') {
+      console.error('Error loading faculty data', err);
+    }
   }
 }

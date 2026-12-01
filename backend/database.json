@@ -13,6 +13,41 @@
       "name": "Prof. Akansh Verma",
       "role": "faculty",
       "passwordHash": "$2a$10$.pImYSWsWw0.GiDZWCirY.olzmoDJW4Bcs/ISl51whOPUn1r7coie"
+    },
+    {
+      "id": "USR-002",
+      "identifier": "240919106126",
+      "name": "Ananya Verma",
+      "role": "student",
+      "passwordHash": "$2a$10$SW6/B5pnKt8PEj3cme8ATOgk38HdRNLQT5hyrg.R3JA1F4h1WPzfG"
+    },
+    {
+      "id": "USR-003",
+      "identifier": "240919106127",
+      "name": "Rohan Gupta",
+      "role": "student",
+      "passwordHash": "$2a$10$SW6/B5pnKt8PEj3cme8ATOgk38HdRNLQT5hyrg.R3JA1F4h1WPzfG"
+    },
+    {
+      "id": "USR-004",
+      "identifier": "240919106128",
+      "name": "Sneha Patel",
+      "role": "student",
+      "passwordHash": "$2a$10$SW6/B5pnKt8PEj3cme8ATOgk38HdRNLQT5hyrg.R3JA1F4h1WPzfG"
+    },
+    {
+      "id": "USR-006",
+      "identifier": "FAC102",
+      "name": "Prof. Priya Sharma",
+      "role": "faculty",
+      "passwordHash": "$2a$10$SW6/B5pnKt8PEj3cme8ATOPaWuCq8tmAN8/arGrKHR7nIrmEkNpFW"
+    },
+    {
+      "id": "USR-007",
+      "identifier": "ADMIN",
+      "name": "System Admin",
+      "role": "admin",
+      "passwordHash": "$2a$10$SW6/B5pnKt8PEj3cme8ATOo0m898Q6Nn7PHb9iWS3GxdZNeJ.hoEC"
     }
   ],
   "sessions": [

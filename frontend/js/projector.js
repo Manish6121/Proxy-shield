@@ -5,9 +5,13 @@ function formatProjectorDuration(seconds) {
   return mins > 0 ? `${mins}m ${rem}s` : `${rem}s`;
 }
 
+let isProjectorSyncing = false;
+
 async function syncTOTP() {
+  if (isProjectorSyncing) return;
+  isProjectorSyncing = true;
   try {
-    const res = await fetch('/api/totp');
+    const res = await fetch('/api/totp', { cache: 'no-store' });
     const data = await res.json();
     const codeEl = document.getElementById('liveTotpCode');
     const courseEl = document.getElementById('projCourse');
@@ -35,6 +39,8 @@ async function syncTOTP() {
     }
   } catch (e) {
     console.error('TOTP Sync Error', e);
+  } finally {
+    isProjectorSyncing = false;
   }
 }
 

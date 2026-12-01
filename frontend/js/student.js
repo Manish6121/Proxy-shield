@@ -49,14 +49,18 @@ function formatRemaining(seconds) {
   return mins > 0 ? `${mins}m ${rem}s` : `${rem}s`;
 }
 
+let isPollingSession = false;
+
 async function loadActiveSession() {
   const banner = document.getElementById('activeSessionBanner');
   const badge = document.getElementById('studentSessionBadge');
   const submitBtn = document.getElementById('studentSubmitBtn');
-  if (!banner || !badge) return;
+  if (!banner || !badge || isPollingSession) return;
 
+  isPollingSession = true;
   try {
     const res = await fetch('/api/student/active-session', {
+      cache: 'no-store',
       headers: { 'Authorization': `Bearer ${getAuthToken()}` }
     });
     const data = await res.json();
@@ -89,6 +93,8 @@ async function loadActiveSession() {
     }
   } catch (err) {
     console.error('Error loading active session', err);
+  } finally {
+    isPollingSession = false;
   }
 }
 
@@ -175,6 +181,7 @@ async function loadAttendanceHistory() {
 
   try {
     const res = await fetch('/api/student/history', {
+      cache: 'no-store',
       headers: { 'Authorization': `Bearer ${getAuthToken()}` }
     });
     const data = await res.json();

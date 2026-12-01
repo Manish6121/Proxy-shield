@@ -8,8 +8,17 @@ const attendanceRoutes = require('./routes/attendanceRoutes');
 const app = express();
 const PORT = process.env.PORT || 3000;
 
+app.set('etag', false);
 app.use(cors());
 app.use(express.json());
+
+// Prevent browser/proxy caching of dynamic API responses
+app.use('/api', (req, res, next) => {
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+  res.setHeader('Pragma', 'no-cache');
+  res.setHeader('Expires', '0');
+  next();
+});
 
 // API Routes
 app.use('/api/auth', authRoutes);
